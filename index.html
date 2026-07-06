@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>腸内フローラ 健康ガイド</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-green-50 min-h-screen">
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <header class="text-center mb-8">
+    <h1 class="text-3xl font-bold text-green-800">🦠 腸内フローラ 健康ガイド</h1>
+    <p class="text-green-600 mt-2">腸活をサポートする食品データベース</p>
+  </header>
+
+  <!-- 腸活スコアカード -->
+  <section class="bg-white rounded-2xl shadow p-6 mb-6" aria-label="腸活スコアカード">
+    <h2 class="text-xl font-bold text-green-700 mb-4">📊 今日の腸活スコアカード</h2>
+    <p class="text-gray-600 mb-3">今日食べた腸活食品にチェックを入れてください</p>
+    <div id="scorecard" class="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4"></div>
+    <div class="flex items-center gap-4 mt-4 p-4 bg-green-50 rounded-xl">
+      <div class="text-4xl font-bold text-green-600" id="score-display">0</div>
+      <div>
+        <div class="font-semibold text-green-800">種類チェック済み</div>
+        <div id="score-message" class="text-sm text-gray-600">腸活を始めましょう！</div>
+      </div>
+      <div class="ml-auto">
+        <div class="w-24 h-4 bg-gray-200 rounded-full overflow-hidden">
+          <div id="score-bar" class="h-full bg-green-500 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 検索・フィルター -->
+  <section class="bg-white rounded-2xl shadow p-6 mb-6" aria-label="食品検索">
+    <h2 class="text-xl font-bold text-green-700 mb-4">🔍 食品を検索・フィルター</h2>
+    <div class="flex flex-col md:flex-row gap-3">
+      <input id="search-input" type="text" placeholder="食品名を入力..." aria-label="食品名検索"
+        class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-400">
+      <select id="filter-type" aria-label="タイプでフィルター"
+        class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-400">
+        <option value="">すべてのタイプ</option>
+        <option value="probiotic">プロバイオティクス</option>
+        <option value="prebiotic">プレバイオティクス</option>
+        <option value="fiber">食物繊維豊富</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- 食品データベース -->
+  <section aria-label="食品データベース">
+    <div id="food-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <p id="no-results" class="text-center text-gray-500 py-8 hidden">該当する食品が見つかりません</p>
+  </section>
+</div>
+
+<script>
+const foods = [
+  { id:1, name:"ヨーグルト", type:"probiotic", fiber:0, score:4, emoji:"🥛", desc:"乳酸菌・ビフィズス菌が豊富。腸内の善玉菌を増やす代表食品", bacteria:"ラクトバシルス、ビフィズス菌" },
+  { id:2, name:"納豆", type:"probiotic", fiber:6.7, score:5, emoji:"🫘", desc:"納豆菌が腸内環境を整える。食物繊維も豊富", bacteria:"納豆菌(B.subtilis natto)" },
+  { id:3, name:"キムチ", type:"probiotic", fiber:2.5, score:4, emoji:"🌶️", desc:"発酵により多様な乳酸菌が生成。食物繊維も含む", bacteria:"ラクトバシルス・プランタルム" },
+  { id:4, name:"味噌", type:"probiotic", fiber:4.3, score:3, emoji:"🍵", desc:"麹菌・酵母・乳酸菌の複合発酵食品。腸活の定番", bacteria:"麹菌、乳酸菌、酵母" },
+  { id:5, name:"ぬか漬け", type:"probiotic", fiber:3.1, score:4, emoji:"🥒", desc:"多様な乳酸菌が含まれる伝統的発酵食品", bacteria:"乳酸菌多種" },
+  { id:6, name:"チーズ", type:"probiotic", fiber:0, score:3, emoji:"🧀", desc:"発酵チーズは腸内善玉菌を増やす効果がある", bacteria:"ラクトバシルス他" },
+  { id:7, name:"テンペ", type:"probiotic", fiber:8.3, score:4, emoji:"🫘", desc:"大豆を発酵させたインドネシア食品。高タンパク・高繊維", bacteria:"リゾプス菌" },
+  { id:8, name:"コンブチャ", type:"probiotic", fiber:0, score:3, emoji:"🍵", desc:"紅茶を発酵させた飲料。有機酸・プロバイオティクス含む", bacteria:"酵母・酢酸菌共生体" },
+  { id:9, name:"玉ねぎ", type:"prebiotic", fiber:1.6, score:4, emoji:"🧅", desc:"フラクトオリゴ糖が豊富。善玉菌のエサになるプレバイオティクス", bacteria:"-" },
+  { id:10, name:"にんにく", type:"prebiotic", fiber:6.2, score:4, emoji:"🧄", desc:"イヌリン・FOS含有。腸内有益菌を増殖させる", bacteria:"-" },
+  { id:11, name:"バナナ", type:"prebiotic", fiber:1.1, score:3, emoji:"🍌", desc:"レジスタントスターチとFOSが腸内善玉菌を育てる", bacteria:"-" },
+  { id:12, name:"ごぼう", type:"prebiotic", fiber:5.7, score:5, emoji:"🥕", desc:"イヌリン含量が野菜の中でトップクラス", bacteria:"-" },
+  { id:13, name:"アスパラガス", type:"prebiotic", fiber:2.1, score:4, emoji:"🌿", desc:"イヌリン・FOSが豊富。腸内フローラを健全に保つ", bacteria:"-" },
+  { id:14, name:"チコリ根", type:"prebiotic", fiber:41.6, score:5, emoji:"🌿", desc:"イヌリンの最高峰。プレバイオティクス食品の代表", bacteria:"-" },
+  { id:15, name:"オートミール", type:"fiber", fiber:10.6, score:4, emoji:"🌾", desc:"βグルカンが豊富。短鎖脂肪酸の産生を促進", bacteria:"-" },
+  { id:16, name:"りんご", type:"prebiotic", fiber:1.4, score:3, emoji:"🍎", desc:"ペクチンが腸内善玉菌のエサになる。1日1個が目安", bacteria:"-" },
+  { id:17, name:"ブロッコリー", type:"fiber", fiber:4.4, score:4, emoji:"🥦", desc:"食物繊維が豊富。十字花科野菜は腸内多様性を高める", bacteria:"-" },
+  { id:18, name:"黒豆", type:"fiber", fiber:17.8, score:5, emoji:"🫘", desc:"腸内環境改善に優れた食物繊維を多量に含む豆類", bacteria:"-" },
+  { id:19, name:"サツマイモ", type:"fiber", fiber:2.2, score:3, emoji:"🍠", desc:"レジスタントスターチが豊富。冷やすとさらに増加", bacteria:"-" },
+  { id:20, name:"わかめ", type:"fiber", fiber:32.7, score:4, emoji:"🌊", desc:"水溶性食物繊維のアルギン酸が腸内環境を整える", bacteria:"-" },
+  { id:21, name:"キノコ類", type:"fiber", fiber:4.6, score:4, emoji:"🍄", desc:"βグルカン・キチンが豊富。免疫機能にも貢献", bacteria:"-" },
+  { id:22, name:"麦みそ", type:"probiotic", fiber:5.6, score:3, emoji:"🥣", desc:"麦由来の食物繊維と発酵効果が腸に良い", bacteria:"麹菌、乳酸菌" },
+  { id:23, name:"ザワークラウト", type:"probiotic", fiber:2.9, score:4, emoji:"🥬", desc:"キャベツの乳酸発酵食品。ヨーロッパの伝統腸活食", bacteria:"乳酸菌(ロイコノストック他)" },
+  { id:24, name:"モロヘイヤ", type:"fiber", fiber:5.9, score:4, emoji:"🌿", desc:"ムチンと食物繊維で腸壁を保護・善玉菌を育てる", bacteria:"-" },
+  { id:25, name:"レンズ豆", type:"fiber", fiber:16.0, score:5, emoji:"🫘", desc:"プレバイオティクス食物繊維が豊富。短鎖脂肪酸産生に貢献", bacteria:"-" },
+  { id:26, name:"アボカド", type:"fiber", fiber:6.7, score:3, emoji:"🥑", desc:"水溶性・不溶性両方の食物繊維を含む", bacteria:"-" },
+  { id:27, name:"甘酒", type:"probiotic", fiber:0.4, score:3, emoji:"🍶", desc:"麹由来の酵素・オリゴ糖が腸内善玉菌を増やす", bacteria:"麹菌" },
+  { id:28, name:"カカオ（高カカオ）", type:"prebiotic", fiber:23.9, score:4, emoji:"🍫", desc:"ポリフェノールが善玉菌を増やし腸内多様性を高める", bacteria:"-" },
+  { id:29, name:"生姜", type:"prebiotic", fiber:2.1, score:3, emoji:"🫚", desc:"ジンジャーオールが腸の蠕動運動を促進", bacteria:"-" },
+  { id:30, name:"玄米", type:"fiber", fiber:3.0, score:4, emoji:"🍚", desc:"白米より食物繊維が豊富。腸内細菌の多様性を高める", bacteria:"-" },
+];
+
+const typeBadge = { probiotic:"プロバイオティクス", prebiotic:"プレバイオティクス", fiber:"食物繊維豊富" };
+const typeBadgeColor = { probiotic:"bg-blue-100 text-blue-700", prebiotic:"bg-purple-100 text-purple-700", fiber:"bg-orange-100 text-orange-700" };
+const checkedKey = "gut-microbiome-checked";
+
+let checked = JSON.parse(localStorage.getItem(checkedKey) || "[]");
+
+function updateScore() {
+  const count = checked.length;
+  document.getElementById("score-display").textContent = count;
+  const pct = Math.min((count / 10) * 100, 100);
+  document.getElementById("score-bar").style.width = pct + "%";
+  const msgs = ["腸活を始めましょう！", "いいスタートです！", "順調です！", "素晴らしい腸活ペース！", "腸内環境バッチリ！", "完璧な腸活マスター！"];
+  document.getElementById("score-message").textContent = msgs[Math.min(Math.floor(count/2), 5)];
+}
+
+function renderScorecard() {
+  const sc = document.getElementById("scorecard");
+  sc.innerHTML = foods.slice(0, 12).map(f => `
+    <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg hover:bg-green-50">
+      <input type="checkbox" class="w-4 h-4 accent-green-600" aria-label="${f.name}をチェック"
+        ${checked.includes(f.id) ? "checked" : ""}
+        onchange="toggleCheck(${f.id}, this.checked)">
+      <span>${f.emoji} ${f.name}</span>
+    </label>
+  `).join("");
+}
+
+function toggleCheck(id, val) {
+  checked = val ? [...new Set([...checked, id])] : checked.filter(x => x !== id);
+  localStorage.setItem(checkedKey, JSON.stringify(checked));
+  updateScore();
+}
+
+function renderFoods(list) {
+  const grid = document.getElementById("food-grid");
+  const noRes = document.getElementById("no-results");
+  if (!list.length) { grid.innerHTML = ""; noRes.classList.remove("hidden"); return; }
+  noRes.classList.add("hidden");
+  grid.innerHTML = list.map(f => `
+    <div class="bg-white rounded-xl shadow p-4 hover:shadow-md transition-shadow" role="article">
+      <div class="flex items-start justify-between mb-2">
+        <span class="text-3xl">${f.emoji}</span>
+        <span class="text-xs px-2 py-1 rounded-full font-medium ${typeBadgeColor[f.type]}">${typeBadge[f.type]}</span>
+      </div>
+      <h3 class="font-bold text-lg text-gray-800">${f.name}</h3>
+      <p class="text-sm text-gray-600 mt-1 mb-2">${f.desc}</p>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="bg-green-100 text-green-700 px-2 py-1 rounded">🌿 食物繊維 ${f.fiber}g/100g</span>
+        ${f.bacteria !== "-" ? `<span class="bg-blue-50 text-blue-600 px-2 py-1 rounded">🦠 ${f.bacteria}</span>` : ""}
+      </div>
+      <div class="flex mt-2">
+        ${Array.from({length:5}).map((_,i) => `<span class="${i < f.score ? "text-yellow-400" : "text-gray-200"}">★</span>`).join("")}
+        <span class="text-xs text-gray-500 ml-1">腸活スコア</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function applyFilters() {
+  const q = document.getElementById("search-input").value.trim().toLowerCase();
+  const type = document.getElementById("filter-type").value;
+  renderFoods(foods.filter(f =>
+    (!q || f.name.includes(q) || f.desc.includes(q)) &&
+    (!type || f.type === type)
+  ));
+}
+
+document.getElementById("search-input").addEventListener("input", applyFilters);
+document.getElementById("filter-type").addEventListener("change", applyFilters);
+
+renderScorecard();
+updateScore();
+renderFoods(foods);
+</script>
+</body>
+</html>
